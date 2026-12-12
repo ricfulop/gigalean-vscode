@@ -3,7 +3,7 @@ const v=require('vscode')
 const {join}=require('node:path')
 const {compiler,goalAt,prove,available,safeName}=require('../dist/lean-test.cjs')
 exports.run=async function(){
-  const ext=v.extensions.all.find(e=>e.packageJSON.name==='gigalean')
+  const ext=v.extensions.getExtension('ricfulop.gigalean')
   assert.ok(ext)
   const doc=await v.workspace.openTextDocument(join(__dirname,'fixture','Example.lean'))
   const ed=await v.window.showTextDocument(doc)

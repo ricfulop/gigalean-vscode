@@ -8,7 +8,7 @@
     "build": "tsc && esbuild src/extension.ts --bundle --platform=node --target=node20 --external:vscode --outfile=dist/extension.js",
     "test": "npm run build && node test/run.cjs",
     "vscode:prepublish": "npm run build",
-    "package": "vsce package --no-dependencies --allow-missing-repository"
+    "package": "vsce package --no-dependencies"
   },
   "keywords": [
     "lean",
@@ -24,12 +24,12 @@
     "@vscode/test-electron": "^3.1.0",
     "@vscode/vsce": "^4.1.1",
     "esbuild": "^0.28.2",
-    "gigalean-js": "file:../gigalean-js",
+    "gigalean-js": "https://github.com/ricfulop/gigalean-js/releases/download/v1.0.0/gigalean-js-1.0.0.tgz",
     "ovsx": "^1.5.0",
     "typescript": "^5.9.3"
   },
   "displayName": "GigaLean Code",
-  "publisher": "gigalean",
+  "publisher": "ricfulop",
   "engines": {
     "vscode": "^1.96.0"
   },
@@ -221,5 +221,14 @@
         }
       ]
     }
+  },
+  "author": "Ric Fulop",
+  "homepage": "https://github.com/ricfulop/gigalean-vscode#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ricfulop/gigalean-vscode.git"
+  },
+  "bugs": {
+    "url": "https://github.com/ricfulop/gigalean-vscode/issues"
   }
 }
