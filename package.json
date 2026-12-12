@@ -1,6 +1,6 @@
 {
   "name": "gigalean",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Explore Lean 4 theorems, proof goals, dependencies and formalized papers. Check suggested proofs with your local Lean compiler.",
   "main": "./dist/extension.js",
   "scripts": {
@@ -29,7 +29,7 @@
     "typescript": "^5.9.3"
   },
   "displayName": "GigaLean Code",
-  "publisher": "ricfulop",
+  "publisher": "MITGigaLean",
   "engines": {
     "vscode": "^1.96.0"
   },

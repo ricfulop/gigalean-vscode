@@ -4,7 +4,9 @@ Find Lean 4 declarations across repositories, follow formalized papers to their 
 
 ## Try it
 
-Download [GigaLean Code 1.0.0](https://github.com/ricfulop/gigalean-vscode/releases/download/v1.0.0/gigalean-1.0.0.vsix) (extension ID `ricfulop.gigalean`). Install the VSIX in VS Code, Cursor or VSCodium with **Extensions → Install from VSIX…**. Open the GigaLean activity bar. Search for `Nat.add_comm` or look up paper `2501.03234`. Select a result to preview it beside your code. Open **Declaration** for the pinned header, **Imports** to follow a dependency, or **Assumptions** for a syntax scan. A repository can have multiple formalizations. A stale revision blocks inspection instead of mixing snapshots.
+Download [GigaLean Code 1.0.1](https://github.com/ricfulop/gigalean-vscode/releases/download/v1.0.1/gigalean-1.0.1.vsix) (extension ID `MITGigaLean.gigalean`). Install the VSIX in VS Code, Cursor or VSCodium with **Extensions → Install from VSIX…**. If you installed `ricfulop.gigalean` or `gigalean.gigalean`, uninstall that earlier extension and reload the window to avoid duplicate commands.
+
+Open the GigaLean activity bar. Search for `Nat.add_comm` or look up paper `2501.03234`. Select a result to preview it beside your code. Open **Declaration** for the pinned header, **Imports** to follow a dependency, or **Assumptions** for a syntax scan. A repository can have multiple formalizations. A stale revision blocks inspection instead of mixing snapshots.
 
 Open a saved Lean file in a trusted workspace and put the cursor on `sorry`.
 
