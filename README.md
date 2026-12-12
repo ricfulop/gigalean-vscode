@@ -1,0 +1,47 @@
+# GigaLean Code
+
+Find Lean 4 declarations across repositories, follow formalized papers to their source, and check proof suggestions with your installed Lean compiler. Runs independently of the official Lean extension.
+
+## Try it
+
+Install the VSIX in VS Code, Cursor or VSCodium with **Extensions → Install from VSIX…**. Open the GigaLean activity bar. Search for `Nat.add_comm` or look up paper `2501.03234`. Select a result to preview it beside your code. Open **Declaration** for the pinned header, **Imports** to follow a dependency, or **Assumptions** for a syntax scan. A repository can have multiple formalizations. A stale revision blocks inspection instead of mixing snapshots.
+
+Open a saved Lean file in a trusted workspace and put the cursor on `sorry`.
+
+```lean
+theorem example_theorem (a b : Nat) : a + b = b + a := by
+  sorry
+```
+
+Choose **GigaLean → Find Matching Lemmas** from the command palette or right-click menu. The default keeps the goal local. You can instead review the suggested name or goal, edit it, and press Enter to search the configured index. Lean may suggest `exact Nat.add_comm a b`. Review the local axiom report. Applying a suggestion rechecks the file, rejects changed buffers, and leaves the edit unsaved and undoable.
+
+## Commands
+
+| GigaLean command | Result |
+| --- | --- |
+| Search Theorems | Name matches and source previews |
+| Search by Type | A selected expression, signature or conclusion such as `\|- _ + _ = _ + _` |
+| Find Formalized Paper | Repository links by arXiv identifier or topic |
+| Find Matching Lemmas | Local goal extraction, optional remote search, ranked candidates |
+| Inspect Declaration | Header at the exact indexed location |
+| Explore Dependencies | Direct imports and links to search resolved repositories |
+| Inspect Assumptions | File-level axiom and sorry counts, flagged declarations |
+| Explore Missing Lemmas | Impact-ranked open problems, including megatheorems |
+| Verify Locally | Check the selected name and print its local axioms |
+| Open Pinned Source | Open GitHub at the indexed commit and line |
+
+## Trust and limits
+
+Search uses anonymous GET requests. Queries, filters and requested public identifiers go to the selected server. No telemetry, proof uploads or automatic dependency installation. Upstream Loogle forwarding is off. Local compilation executes project code, so use it only with trusted projects. Use a dedicated compiler binary or recent elan with an installed toolchain. Existing Lake build directories are added to the Lean path. Projects with custom build environments may require setup. The extension never runs lake update or adds imports.
+
+Verification checks the full in-memory buffer with Lean on stdin. It tries simple applications of up to three locally available candidates. Remaining sorry warnings or compiler errors prevent a verified edit. Name resolution does not establish equivalence to another repository's declaration. File syntax scans do not prove axiom independence. The local axiom report refers to the candidate used by Lean. Complex proofs, non-tactic holes and unsupported identifiers may need manual work.
+
+## Settings and development
+
+- `gigalean.server` defaults to https://api.gigalean.org. HTTPS and loopback HTTP are supported.
+- `gigalean.repository` optionally restricts declaration searches to owner/repository.
+- `gigalean.leanPath` optionally selects an installed compiler by absolute path.
+
+Place gigalean-js and gigalean-vscode side by side. Use Node 22, run npm ci in the client first, then npm ci, npm test and npm run package here. Tests launch an isolated extension host and require local Lean 4.36. See the integrations directory for Zed, Emacs, JetBrains, Claude and Codex examples.
+
+Apache-2.0. GigaLean artwork from the MIT CBA GigaLean directory retains its original license in NOTICE.

@@ -1,0 +1,225 @@
+{
+  "name": "gigalean",
+  "version": "1.0.0",
+  "description": "Explore Lean 4 theorems, proof goals, dependencies and formalized papers. Check suggested proofs with your local Lean compiler.",
+  "main": "./dist/extension.js",
+  "scripts": {
+    "check": "tsc",
+    "build": "tsc && esbuild src/extension.ts --bundle --platform=node --target=node20 --external:vscode --outfile=dist/extension.js",
+    "test": "npm run build && node test/run.cjs",
+    "vscode:prepublish": "npm run build",
+    "package": "vsce package --no-dependencies --allow-missing-repository"
+  },
+  "keywords": [
+    "lean",
+    "lean4",
+    "theorem",
+    "mathlib",
+    "research"
+  ],
+  "license": "Apache-2.0",
+  "devDependencies": {
+    "@types/node": "^22.20.8",
+    "@types/vscode": "1.96",
+    "@vscode/test-electron": "^3.1.0",
+    "@vscode/vsce": "^4.1.1",
+    "esbuild": "^0.28.2",
+    "gigalean-js": "file:../gigalean-js",
+    "ovsx": "^1.5.0",
+    "typescript": "^5.9.3"
+  },
+  "displayName": "GigaLean Code",
+  "publisher": "gigalean",
+  "engines": {
+    "vscode": "^1.96.0"
+  },
+  "categories": [
+    "Programming Languages",
+    "Education",
+    "Other"
+  ],
+  "icon": "media/icon.png",
+  "activationEvents": [
+    "onLanguage:lean4",
+    "onView:gigalean.search"
+  ],
+  "extensionKind": [
+    "workspace"
+  ],
+  "capabilities": {
+    "untrustedWorkspaces": {
+      "supported": "limited",
+      "description": "Local Lean compilation requires a trusted workspace."
+    }
+  },
+  "contributes": {
+    "commands": [
+      {
+        "command": "gigalean.theorems",
+        "title": "Search Theorems",
+        "category": "GigaLean",
+        "icon": "$(search)"
+      },
+      {
+        "command": "gigalean.type",
+        "title": "Search by Type",
+        "category": "GigaLean",
+        "icon": "$(symbol-interface)"
+      },
+      {
+        "command": "gigalean.paper",
+        "title": "Find Formalized Paper",
+        "category": "GigaLean",
+        "icon": "$(book)"
+      },
+      {
+        "command": "gigalean.goal",
+        "title": "Find Matching Lemmas",
+        "category": "GigaLean",
+        "icon": "$(sparkle)"
+      },
+      {
+        "command": "gigalean.inspect",
+        "title": "Inspect Declaration",
+        "category": "GigaLean",
+        "icon": "$(symbol-method)"
+      },
+      {
+        "command": "gigalean.dependencies",
+        "title": "Explore Dependencies",
+        "category": "GigaLean",
+        "icon": "$(type-hierarchy)"
+      },
+      {
+        "command": "gigalean.assumptions",
+        "title": "Inspect Assumptions",
+        "category": "GigaLean",
+        "icon": "$(shield)"
+      },
+      {
+        "command": "gigalean.missing",
+        "title": "Explore Missing Lemmas",
+        "category": "GigaLean",
+        "icon": "$(issues)"
+      },
+      {
+        "command": "gigalean.verify",
+        "title": "Verify Locally",
+        "category": "GigaLean",
+        "icon": "$(check)"
+      },
+      {
+        "command": "gigalean.source",
+        "title": "Open Pinned Source",
+        "category": "GigaLean",
+        "icon": "$(link-external)"
+      }
+    ],
+    "configuration": {
+      "title": "GigaLean",
+      "properties": {
+        "gigalean.server": {
+          "type": "string",
+          "default": "https://api.gigalean.org",
+          "scope": "machine",
+          "description": "HTTPS API root or a local HTTP server on loopback."
+        },
+        "gigalean.leanPath": {
+          "type": "string",
+          "default": "",
+          "scope": "machine",
+          "description": "Absolute path to an installed Lean binary. Blank uses offline elan discovery."
+        },
+        "gigalean.repository": {
+          "type": "string",
+          "default": "",
+          "scope": "machine",
+          "description": "Optional owner/repository filter for theorem and type queries."
+        }
+      }
+    },
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "gigalean",
+          "title": "GigaLean",
+          "icon": "media/activity.svg"
+        }
+      ]
+    },
+    "views": {
+      "gigalean": [
+        {
+          "id": "gigalean.search",
+          "name": "Discovery"
+        },
+        {
+          "id": "gigalean.results",
+          "name": "Results"
+        }
+      ]
+    },
+    "viewsWelcome": [
+      {
+        "view": "gigalean.results",
+        "contents": "Search a name or select a Lean expression.\n[Search Theorems](command:gigalean.theorems)\n[Find Formalized Paper](command:gigalean.paper)"
+      }
+    ],
+    "menus": {
+      "editor/context": [
+        {
+          "command": "gigalean.theorems",
+          "when": "editorLangId == lean4 || resourceExtname == .lean",
+          "group": "gigalean@0"
+        },
+        {
+          "command": "gigalean.type",
+          "when": "editorLangId == lean4 || resourceExtname == .lean",
+          "group": "gigalean@1"
+        },
+        {
+          "command": "gigalean.paper",
+          "when": "editorLangId == lean4 || resourceExtname == .lean",
+          "group": "gigalean@2"
+        },
+        {
+          "command": "gigalean.goal",
+          "when": "editorLangId == lean4 || resourceExtname == .lean",
+          "group": "gigalean@3"
+        },
+        {
+          "command": "gigalean.inspect",
+          "when": "editorLangId == lean4 || resourceExtname == .lean",
+          "group": "gigalean@4"
+        },
+        {
+          "command": "gigalean.dependencies",
+          "when": "editorLangId == lean4 || resourceExtname == .lean",
+          "group": "gigalean@5"
+        },
+        {
+          "command": "gigalean.assumptions",
+          "when": "editorLangId == lean4 || resourceExtname == .lean",
+          "group": "gigalean@6"
+        },
+        {
+          "command": "gigalean.missing",
+          "when": "editorLangId == lean4 || resourceExtname == .lean",
+          "group": "gigalean@7"
+        },
+        {
+          "command": "gigalean.verify",
+          "when": "editorLangId == lean4 || resourceExtname == .lean",
+          "group": "gigalean@8"
+        }
+      ],
+      "view/title": [
+        {
+          "command": "gigalean.theorems",
+          "when": "view == gigalean.results",
+          "group": "navigation"
+        }
+      ]
+    }
+  }
+}
