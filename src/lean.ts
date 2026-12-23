@@ -1,7 +1,30 @@
 import {execFile} from 'node:child_process'
-import {existsSync, readdirSync} from 'node:fs'
+import {existsSync, readdirSync, readFileSync} from 'node:fs'
 import {join,dirname,delimiter,resolve} from 'node:path'
 import {homedir} from 'node:os'
+
+export function detectToolchainVersion(folder?: string): string | undefined {
+  if (!folder) return undefined
+  let root = resolve(folder)
+  for (let i = 0; i < 6; i++) {
+    const tc = join(root, 'lean-toolchain')
+    if (existsSync(tc)) {
+      try {
+        const raw = readFileSync(tc, 'utf8').trim()
+        const idx = raw.indexOf(':v')
+        if (idx >= 0) return raw.slice(idx + 2).trim() || undefined
+        const colon = raw.indexOf(':')
+        if (colon >= 0) return raw.slice(colon + 1).replace(/^v/, '').trim() || undefined
+        return raw.replace(/^v/, '').trim() || undefined
+      } catch {
+        return undefined
+      }
+    }
+    if (dirname(root) === root) break
+    root = dirname(root)
+  }
+  return undefined
+}
 
 function exec(file: string, args: string[], cwd: string, input = '', env = process.env, signal?: AbortSignal) {
   return new Promise<{stdout:string; code:number}>((ok,fail)=>{

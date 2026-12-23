@@ -67,7 +67,7 @@ exports.run=async function(){
     assert.equal(calls.length,0)
     await v.commands.executeCommand('workbench.action.acceptSelectedQuickOpenItem')
     await Promise.race([remote,pause(40000).then(()=>{throw new Error('Remote search timed out')})])
-    assert.deepEqual(calls,['/api/v1/typesearch?q=%22Nat.add_comm%22&limit=20&include_upstream=false'])
+    assert.deepEqual(calls,['/api/v1/typesearch?q=%22Nat.add_comm%22&limit=20&include_upstream=false&exclude_private=true&prefer_mathlib=true'])
     assert.equal(doc.getText(),text)
     const previewOpen=()=>v.window.tabGroups.all.some(group=>group.tabs.some(tab=>tab.label.includes('Nat.add_comm')))
     for(let i=0;i<100&&!previewOpen();i++)await pause(50)

@@ -1,14 +1,34 @@
 import * as v from 'vscode'
 import {dirname} from 'node:path'
-import {GigaLean, Hit, Paper, sourceUrl} from 'gigalean-js'
-import {compiler,available,goalAt,Goal,prove,safeName} from './lean'
+import {GigaLean, Hit, Paper, isMathlibCore, sourceUrl} from 'gigalean-js'
+import {compiler,available,detectToolchainVersion,goalAt,Goal,prove,safeName} from './lean'
 import {Entry,Preview} from './preview'
 
 type Context = {doc:v.TextDocument; version:number; goal:Goal}
 type Row = {entry:Entry; context?:Context} | {paper:Paper} | {title:string;command:string;icon:string}
 const config=()=>v.workspace.getConfiguration('gigalean')
-const client=()=>new GigaLean(config().get<string>('server'))
-const desc=(e:Entry)=>e.verified?'Verified locally':e.local?'In project':e.hit.impact_score!=null?'Impact '+e.hit.impact_score:e.hit.kind
+const client=()=>{
+  const apiKey=config().get<string>('apiKey')?.trim()
+  return new GigaLean(config().get<string>('server'), apiKey ? {apiKey} : 30000)
+}
+const searchOpts=(signal:AbortSignal, repo?:string, docFolder?:string)=>{
+  const repoFilter=repo||config().get<string>('repository')||undefined
+  const lvCfg=config().get<string>('leanVersion')?.trim()
+  const leanVersion=lvCfg==='auto'?detectToolchainVersion(docFolder):lvCfg||undefined
+  return {
+    signal,
+    repo:repoFilter,
+    excludePrivate:config().get<boolean>('excludePrivate', true),
+    preferMathlib:repoFilter?false:config().get<boolean>('preferMathlib', true),
+    leanVersion,
+  }
+}
+const desc=(e:Entry)=>{
+  if(e.verified) return 'Verified locally'
+  if(e.local) return 'In project'
+  if(e.hit.impact_score!=null) return 'Impact '+e.hit.impact_score
+  return (isMathlibCore(e.hit)?'Mathlib/Core':'External')+' · '+e.hit.kind
+}
 const explain=(e:unknown)=>e instanceof Error?e.message:String(e)
 
 class List implements v.TreeDataProvider<Row> {
@@ -117,8 +137,9 @@ export function activate(ext:v.ExtensionContext) {
       await show(papers.map(paper=>({paper})),q,signal)
       return
     }
-    const opts={signal,repo:repo||config().get<string>('repository')}
-    const hits=mode==='missing'?await api.missing(q,opts):
+    const docFolder=ed?.document.uri.scheme==='file'?dirname(ed.document.fileName):v.workspace.workspaceFolders?.[0]?.uri.fsPath
+    const opts=searchOpts(signal, repo, docFolder)
+    const hits=mode==='missing'?await api.missing(q,{signal,repo:opts.repo}):
       await api.search(mode==='theorems'&&safeName(q)?'"'+q+'"':q,opts)
     await show(hits.map(hit=>({entry:{hit}})),q||'Downstream impact',signal)
   }
@@ -155,6 +176,11 @@ export function activate(ext:v.ExtensionContext) {
       if(doc.getText()!==text)throw new Error('File changed. Verify again.')
       results.changed.fire()
       detail(row,{title:'Local name check · '+(info.ok?'compiled':'file has errors'),body:msgs.map(m=>m.data).join('\n')+'\nThis checks the local name, not equivalence with the indexed definition.'})
+    } else if(op==='translate'){
+      const src=h.source_header || (h.kind+' '+h.name+' : '+h.type_sig)
+      const res=await api.translate({source:src,register:'est'},signal) as Record<string,unknown>
+      const body=String(res.english||res.translation||JSON.stringify(res,null,2))
+      detail(row,{title:'Lean → English (deterministic EST)',body})
     } else if(op==='apply'&&e.verified&&row.context){
       await apply(row.context,h.name,e.verified.tactic,signal)
       e.verified=undefined
@@ -191,15 +217,17 @@ export function activate(ext:v.ExtensionContext) {
     const q=await v.window.showInputBox({title:'Review the outgoing query',prompt:'Enter sends only this query to '+api.base,value:suggested,ignoreFocusOut:true})
     if(!q?.trim())return
     current(ctx)
-    const hits=await api.search(q,{signal,limit:20,repo:config().get<string>('repository')})
+    const docFolder=doc.uri.scheme==='file'?dirname(doc.fileName):undefined
+    const sOpts={...searchOpts(signal, undefined, docFolder), limit:20}
+    const hits=await api.search(q,sOpts)
     if(name && q!==JSON.stringify(name) && !hits.some(h=>h.name===name)){
       const send=await v.window.showQuickPick(['Keep the name local','Search "'+name+'"'],{title:'Send Lean’s suggested name to '+api.base+'?'})
-      if(send?.startsWith('Search ')) hits.unshift(...await api.search('"'+name+'"',{signal,limit:8,repo:config().get<string>('repository')}))
+      if(send?.startsWith('Search ')) hits.unshift(...await api.search('"'+name+'"',{...sOpts,limit:8}))
     }
     if(!hits.length) {await show([],'Matching lemmas',signal); if(name)await offline();return}
     const known=await available(run,text,hits.map(h=>h.name))
     const entries:Entry[]=hits.map(hit=>({hit,local:known.get(hit.name)}))
-    const score=(e:Entry)=>Number(!!e.local)*10+Number(e.hit.name===name)*5+Number(e.hit.sorry_free===true)
+    const score=(e:Entry)=>Number(!!e.local)*10+Number(e.hit.name===name)*5+Number(isMathlibCore(e.hit))*3+Number(e.hit.sorry_free===true)
     entries.sort((a,b)=>score(b)-score(a))
     const tested=new Set<string>()
     for(const e of entries){
@@ -229,6 +257,18 @@ export function activate(ext:v.ExtensionContext) {
     const op=c.command.split('.')[1]
     if(['theorems','type','paper','missing'].includes(op))return search(op,signal)
     if(op==='goal')return goal(signal)
+    if(op==='translate'){
+      const ed=v.window.activeTextEditor
+      const sel=ed&&!ed.selection.isEmpty?ed.document.getText(ed.selection).trim():''
+      if(sel){
+        const res=await client().translate({source:sel,register:'est'},signal) as Record<string,unknown>
+        const doc=await v.workspace.openTextDocument({content:String(res.english||res.translation||JSON.stringify(res,null,2)),language:'markdown'})
+        await v.window.showTextDocument(doc,{viewColumn:v.ViewColumn.Beside,preserveFocus:true})
+        return
+      }
+      if(selected&&'entry' in selected)return act(selected,'translate',signal)
+      throw new Error('Select Lean 4 code or choose a GigaLean declaration in Results first.')
+    }
     if(!selected||!('entry' in selected))throw new Error('Choose a GigaLean declaration in Results first.')
     await act(selected,op,signal)
   })))

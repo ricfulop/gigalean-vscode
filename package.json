@@ -1,7 +1,7 @@
 {
   "name": "gigalean",
-  "version": "1.0.1",
-  "description": "Explore Lean 4 theorems, proof goals, dependencies and formalized papers. Check suggested proofs with your local Lean compiler.",
+  "version": "1.1.0",
+  "description": "Explore Lean 4 theorems, proof goals, dependencies, deterministic English translations, and formalized papers. Check suggested proofs with your local Lean compiler.",
   "main": "./dist/extension.js",
   "scripts": {
     "check": "tsc",
@@ -24,7 +24,7 @@
     "@vscode/test-electron": "^3.1.0",
     "@vscode/vsce": "^4.1.1",
     "esbuild": "^0.28.2",
-    "gigalean-js": "https://github.com/ricfulop/gigalean-js/releases/download/v1.0.0/gigalean-js-1.0.0.tgz",
+    "gigalean-js": "https://github.com/ricfulop/gigalean-js/releases/download/v1.1.0/gigalean-js-1.1.0.tgz",
     "ovsx": "^1.5.0",
     "typescript": "^5.9.3"
   },
@@ -109,6 +109,12 @@
         "icon": "$(check)"
       },
       {
+        "command": "gigalean.translate",
+        "title": "Translate Lean to English",
+        "category": "GigaLean",
+        "icon": "$(comment-discussion)"
+      },
+      {
         "command": "gigalean.source",
         "title": "Open Pinned Source",
         "category": "GigaLean",
@@ -135,6 +141,30 @@
           "default": "",
           "scope": "machine",
           "description": "Optional owner/repository filter for theorem and type queries."
+        },
+        "gigalean.preferMathlib": {
+          "type": "boolean",
+          "default": true,
+          "scope": "machine",
+          "description": "Prioritize directly importable Mathlib 4 and Lean 4 core lemmas ahead of external repositories."
+        },
+        "gigalean.excludePrivate": {
+          "type": "boolean",
+          "default": true,
+          "scope": "machine",
+          "description": "Hide private/internal declarations in type search results."
+        },
+        "gigalean.leanVersion": {
+          "type": "string",
+          "default": "",
+          "scope": "machine",
+          "description": "Optional Lean 4 version filter (e.g. 4.36.0, or 'auto' to read workspace lean-toolchain)."
+        },
+        "gigalean.apiKey": {
+          "type": "string",
+          "default": "",
+          "scope": "machine",
+          "description": "Optional GigaLean researcher/write API key (glk_...) sent via X-GigaLean-Key."
         }
       }
     },
@@ -211,6 +241,11 @@
           "command": "gigalean.verify",
           "when": "editorLangId == lean4 || resourceExtname == .lean",
           "group": "gigalean@8"
+        },
+        {
+          "command": "gigalean.translate",
+          "when": "editorLangId == lean4 || resourceExtname == .lean",
+          "group": "gigalean@9"
         }
       ],
       "view/title": [

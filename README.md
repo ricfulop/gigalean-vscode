@@ -30,6 +30,7 @@ Choose **GigaLean → Find Matching Lemmas** from the command palette or right-c
 | Inspect Assumptions | File-level axiom and sorry counts, flagged declarations |
 | Explore Missing Lemmas | Impact-ranked open problems, including megatheorems |
 | Verify Locally | Check the selected name and print its local axioms |
+| Translate Lean to English | Deterministic zero-LLM EST English translation of selected Lean code or declaration |
 | Open Pinned Source | Open GitHub at the indexed commit and line |
 
 ## Trust and limits
@@ -42,6 +43,10 @@ Verification checks the full in-memory buffer with Lean on stdin. It tries simpl
 
 - `gigalean.server` defaults to https://api.gigalean.org. HTTPS and loopback HTTP are supported.
 - `gigalean.repository` optionally restricts declaration searches to owner/repository.
+- `gigalean.preferMathlib` (default `true`) prioritizes directly importable Mathlib 4 and Lean 4 core lemmas ahead of external repositories, and labels results as **Mathlib/Core** vs **External**.
+- `gigalean.excludePrivate` (default `true`) hides private/internal declarations in type search results.
+- `gigalean.leanVersion` optionally filters results to a specific Lean 4 toolchain (or `'auto'` to read the workspace `lean-toolchain`).
+- `gigalean.apiKey` optionally sends `X-GigaLean-Key` (`glk_...`) for higher rate limits and authenticated endpoints.
 - `gigalean.leanPath` optionally selects an installed compiler by absolute path.
 
 Use Node 22. Run `npm ci`, `npm test` and `npm run package` here. The lockfile pins the [TypeScript client](https://github.com/ricfulop/gigalean-js) release by integrity hash. Tests launch an isolated extension host and require local Lean 4.36. See the [integrations directory](https://github.com/ricfulop/gigalean-vscode/tree/main/integrations) for Zed, Emacs, JetBrains, Claude and Codex examples.
