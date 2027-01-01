@@ -3,6 +3,23 @@ import {existsSync, readdirSync, readFileSync} from 'node:fs'
 import {join,dirname,delimiter,resolve} from 'node:path'
 import {homedir} from 'node:os'
 
+export function extractVersionTag(toolchain?: string): string {
+  const raw = (toolchain || '').trim()
+  if (!raw) return ''
+  const idx = raw.indexOf(':v')
+  if (idx >= 0) return raw.slice(idx + 2).trim()
+  const colon = raw.indexOf(':')
+  if (colon >= 0) return raw.slice(colon + 1).replace(/^v/, '').trim()
+  return raw.replace(/^v/, '').trim()
+}
+
+export function toolchainCompatible(indexToolchain?: string, localVersion?: string): boolean {
+  const idx = extractVersionTag(indexToolchain)
+  const loc = extractVersionTag(localVersion)
+  if (!idx || !loc) return true
+  return idx === loc || idx.startsWith(loc) || loc.startsWith(idx)
+}
+
 export function detectToolchainVersion(folder?: string): string | undefined {
   if (!folder) return undefined
   let root = resolve(folder)
@@ -10,12 +27,43 @@ export function detectToolchainVersion(folder?: string): string | undefined {
     const tc = join(root, 'lean-toolchain')
     if (existsSync(tc)) {
       try {
-        const raw = readFileSync(tc, 'utf8').trim()
-        const idx = raw.indexOf(':v')
-        if (idx >= 0) return raw.slice(idx + 2).trim() || undefined
-        const colon = raw.indexOf(':')
-        if (colon >= 0) return raw.slice(colon + 1).replace(/^v/, '').trim() || undefined
-        return raw.replace(/^v/, '').trim() || undefined
+        return extractVersionTag(readFileSync(tc, 'utf8')) || undefined
+      } catch {
+        return undefined
+      }
+    }
+    if (dirname(root) === root) break
+    root = dirname(root)
+  }
+  return undefined
+}
+
+export interface DetectedManifest {
+  path: string
+  hasCslib: boolean
+  manifest: Record<string, unknown>
+}
+
+export function detectLakeManifest(folder?: string): DetectedManifest | undefined {
+  if (!folder) return undefined
+  let root = resolve(folder)
+  for (let i = 0; i < 6; i++) {
+    const mf = join(root, 'lake-manifest.json')
+    if (existsSync(mf)) {
+      try {
+        const parsed = JSON.parse(readFileSync(mf, 'utf8')) as unknown
+        if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+          const obj = parsed as Record<string, unknown>
+          const pkgs = Array.isArray(obj.packages) ? obj.packages : []
+          const hasCslib = pkgs.some(p => {
+            if (!p || typeof p !== 'object') return false
+            const rec = p as Record<string, unknown>
+            const name = typeof rec.name === 'string' ? rec.name.toLowerCase() : ''
+            const url = typeof rec.url === 'string' ? rec.url.toLowerCase() : ''
+            return name === 'cslib' || url.includes('leanprover/cslib')
+          })
+          return { path: mf, hasCslib, manifest: obj }
+        }
       } catch {
         return undefined
       }
